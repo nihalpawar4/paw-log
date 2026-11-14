@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { createEntry, subscribeToEntries, subscribeToSettings } from "@/lib/firestore";
-import { Entry, UserSettings } from "@/types";
+import { Entry, UserSettings, EpisodeDetail } from "@/types";
 import { getTodayTotal } from "@/lib/analytics";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -149,13 +149,13 @@ function BrandCombobox({
   );
 }
 
-/** Multi-Episode Chips input — type or select, adds as chips */
-function MultiEpisodeInput({
-  episodes,
+/** Episode picker with per-episode correction inputs */
+function EpisodeWithCorrections({
+  episodeDetails,
   onChange,
 }: {
-  episodes: number[];
-  onChange: (eps: number[]) => void;
+  episodeDetails: EpisodeDetail[];
+  onChange: (details: EpisodeDetail[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -174,15 +174,27 @@ function MultiEpisodeInput({
     }
   }, [open]);
 
+  const episodes = episodeDetails.map(ed => ed.episodeNo);
+
   const addEpisode = (ep: number) => {
     if (ep >= 1 && ep <= 2000 && !episodes.includes(ep)) {
-      onChange([...episodes, ep].sort((a, b) => a - b));
+      const newDetails = [...episodeDetails, { episodeNo: ep, correction: "" }]
+        .sort((a, b) => a.episodeNo - b.episodeNo);
+      onChange(newDetails);
     }
     setSearch("");
   };
 
   const removeEpisode = (ep: number) => {
-    onChange(episodes.filter((e) => e !== ep));
+    onChange(episodeDetails.filter((ed) => ed.episodeNo !== ep));
+  };
+
+  const updateCorrection = (ep: number, correction: string) => {
+    onChange(
+      episodeDetails.map((ed) =>
+        ed.episodeNo === ep ? { ...ed, correction } : ed
+      )
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -193,8 +205,8 @@ function MultiEpisodeInput({
         addEpisode(num);
       }
     }
-    if (e.key === "Backspace" && search === "" && episodes.length > 0) {
-      removeEpisode(episodes[episodes.length - 1]);
+    if (e.key === "Backspace" && search === "" && episodeDetails.length > 0) {
+      removeEpisode(episodeDetails[episodeDetails.length - 1].episodeNo);
     }
   };
 
@@ -215,95 +227,79 @@ function MultiEpisodeInput({
   const suggestions = getSuggestions();
 
   return (
-    <div ref={containerRef} className="relative">
-      <div
-        className="flex flex-wrap items-center gap-1.5 min-h-[48px] px-2.5 py-2 bg-card border border-border rounded-lg cursor-text"
-        onClick={() => inputRef.current?.focus()}
-      >
-        {episodes.map((ep) => (
-          <span
-            key={ep}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-foreground/[0.08] border border-border text-xs text-foreground font-medium"
-          >
-            Ep {ep}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                removeEpisode(ep);
-              }}
-              className="text-muted-foreground hover:text-foreground transition-colors ml-0.5"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        ))}
-        <input
-          ref={inputRef}
-          type="text"
-          inputMode="numeric"
-          placeholder={episodes.length === 0 ? "Type episode no. & press Enter" : "Add more..."}
-          value={search}
-          onChange={(e) => {
-            const val = e.target.value;
-            if (val === "" || (/^\d+$/.test(val) && parseInt(val) >= 0 && parseInt(val) <= 2000)) {
-              setSearch(val);
-              if (!open) setOpen(true);
-            }
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={handleKeyDown}
-          className="flex-1 min-w-[120px] bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            const num = parseInt(search);
-            if (!isNaN(num) && num >= 1 && num <= 2000) {
-              addEpisode(num);
-            }
-            setOpen(!open);
-            if (!open) inputRef.current?.focus();
-          }}
-          className="p-0.5 text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+    <div className="space-y-3">
+      {/* Episode picker */}
+      <div ref={containerRef} className="relative">
+        <div
+          className="flex flex-wrap items-center gap-1.5 min-h-[48px] px-2.5 py-2 bg-card border border-border rounded-lg cursor-text"
+          onClick={() => inputRef.current?.focus()}
         >
-          <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-        </button>
+          {episodeDetails.map((ed) => (
+            <span key={ed.episodeNo} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-foreground/[0.08] border border-border text-xs text-foreground font-medium">
+              Ep {ed.episodeNo}
+              <button type="button" onClick={(e) => { e.stopPropagation(); removeEpisode(ed.episodeNo); }} className="text-muted-foreground hover:text-foreground transition-colors ml-0.5">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="numeric"
+            placeholder={episodeDetails.length === 0 ? "Type episode no. & press Enter" : "Add more..."}
+            value={search}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val === "" || (/^\d+$/.test(val) && parseInt(val) >= 0 && parseInt(val) <= 2000)) {
+                setSearch(val);
+                if (!open) setOpen(true);
+              }
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={handleKeyDown}
+            className="flex-1 min-w-[120px] bg-transparent border-none outline-none text-sm text-foreground placeholder:text-muted-foreground"
+          />
+          <button type="button" onClick={() => { const num = parseInt(search); if (!isNaN(num) && num >= 1 && num <= 2000) { addEpisode(num); } setOpen(!open); if (!open) inputRef.current?.focus(); }} className="p-0.5 text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
+            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+
+        {episodeDetails.length > 0 && (
+          <p className="text-[10px] text-muted-foreground/60 mt-1 px-1">
+            {episodeDetails.length} episode{episodeDetails.length > 1 ? "s" : ""} selected
+          </p>
+        )}
+
+        <AnimatePresence>
+          {open && suggestions.length > 0 && (
+            <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }} className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-card border border-border rounded-lg shadow-lg">
+              {suggestions.map((ep) => (
+                <button key={ep} type="button" onClick={() => { addEpisode(ep); inputRef.current?.focus(); }} className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent text-muted-foreground">
+                  <span className="flex items-center gap-2"><Plus className="h-3 w-3" />Episode {ep}</span>
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {episodes.length > 0 && (
-        <p className="text-[10px] text-muted-foreground/60 mt-1 px-1">
-          {episodes.length} episode{episodes.length > 1 ? "s" : ""} selected
-        </p>
-      )}
-
+      {/* Per-episode correction inputs */}
       <AnimatePresence>
-        {open && suggestions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.15 }}
-            className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-card border border-border rounded-lg shadow-lg"
-          >
-            {suggestions.map((ep) => (
-              <button
-                key={ep}
-                type="button"
-                onClick={() => {
-                  addEpisode(ep);
-                  inputRef.current?.focus();
-                }}
-                className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent text-muted-foreground"
-              >
-                <span className="flex items-center gap-2">
-                  <Plus className="h-3 w-3" />
-                  Episode {ep}
-                </span>
-              </button>
-            ))}
+        {episodeDetails.map((ed) => (
+          <motion.div key={ed.episodeNo} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+            <div className="flex gap-2 items-start pl-1">
+              <span className="shrink-0 mt-2.5 text-[10px] uppercase tracking-widest text-muted-foreground font-medium bg-foreground/[0.06] border border-border px-2 py-1 rounded-md">
+                Ep {ed.episodeNo}
+              </span>
+              <Input
+                placeholder={`What was done for Ep ${ed.episodeNo}...`}
+                value={ed.correction}
+                onChange={(e) => updateCorrection(ed.episodeNo, e.target.value)}
+                className="bg-card border-border text-foreground h-9 text-sm flex-1"
+              />
+            </div>
           </motion.div>
-        )}
+        ))}
       </AnimatePresence>
     </div>
   );
@@ -319,7 +315,7 @@ export default function LogPage() {
   const [time, setTime] = useState("");
   const [brand, setBrand] = useState("");
   const [show, setShow] = useState("");
-  const [episodes, setEpisodes] = useState<number[]>([]);
+  const [episodeDetails, setEpisodeDetails] = useState<EpisodeDetail[]>([]);
   const [minutes, setMinutes] = useState("");
   const [seconds, setSeconds] = useState("");
   const [corrections, setCorrections] = useState("");
@@ -365,7 +361,7 @@ export default function LogPage() {
         date,
         brand: brand.trim(),
         show: show.trim(),
-        episodes: episodes.length > 0 ? episodes : undefined,
+        episodeDetails: episodeDetails.length > 0 ? episodeDetails : undefined,
         minutesCompleted: parseInt(minutes) || 0,
         secondsCompleted: parseInt(seconds) || 0,
         corrections: corrections.trim(),
@@ -420,7 +416,7 @@ export default function LogPage() {
     } finally {
       setSaving(false);
     }
-  }, [user, date, time, brand, show, episodes, minutes, seconds, corrections, creations, extraCorrections, entries, settings, router]);
+  }, [user, date, time, brand, show, episodeDetails, minutes, seconds, corrections, creations, extraCorrections, entries, settings, router]);
 
   if (authLoading || !user) return null;
 
@@ -517,12 +513,12 @@ export default function LogPage() {
                 />
               </div>
 
-              {/* Episode No. — Multi-select chips */}
+              {/* Episode No. & Corrections */}
               <div className="space-y-2">
                 <label className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                  Episode No.
+                  Episode No. & Corrections
                 </label>
-                <MultiEpisodeInput episodes={episodes} onChange={setEpisodes} />
+                <EpisodeWithCorrections episodeDetails={episodeDetails} onChange={setEpisodeDetails} />
               </div>
 
               {/* Duration */}

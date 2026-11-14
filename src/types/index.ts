@@ -7,6 +7,12 @@ export interface MentionedUser {
   photoURL?: string;
 }
 
+/** Per-episode correction detail */
+export interface EpisodeDetail {
+  episodeNo: number;
+  correction: string;
+}
+
 /** Firestore entry document shape */
 export interface Entry {
   id: string;
@@ -17,7 +23,8 @@ export interface Entry {
   brand?: string;
   show?: string;
   episodeNo?: number; // Legacy single episode (old entries)
-  episodes?: number[]; // Multiple episode numbers (1-2000)
+  episodes?: number[]; // Legacy multi-episode (old entries without per-ep corrections)
+  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode corrections
   minutesCompleted: number;
   secondsCompleted: number;
   totalSeconds: number; // auto-calculated: minutes * 60 + seconds
@@ -42,7 +49,7 @@ export interface EntryFormData {
   date: Date;
   brand: string;
   show: string;
-  episodes?: number[]; // Multiple episode numbers (1-2000)
+  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode corrections
   minutesCompleted: number;
   secondsCompleted: number;
   corrections: string;

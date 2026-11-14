@@ -33,7 +33,8 @@ export async function createEntry(
     date: Timestamp.fromDate(data.date),
     brand: data.brand || "",
     show: data.show || "",
-    episodes: data.episodes && data.episodes.length > 0 ? data.episodes : null,
+    episodes: data.episodeDetails && data.episodeDetails.length > 0 ? data.episodeDetails.map(ed => ed.episodeNo) : null,
+    episodeDetails: data.episodeDetails && data.episodeDetails.length > 0 ? data.episodeDetails : null,
     minutesCompleted: data.minutesCompleted,
     secondsCompleted: data.secondsCompleted,
     totalSeconds,
@@ -72,7 +73,10 @@ export async function updateEntry(
   if (data.date !== undefined) updateData.date = Timestamp.fromDate(data.date);
   if (data.brand !== undefined) updateData.brand = data.brand;
   if (data.show !== undefined) updateData.show = data.show;
-  if (data.episodes !== undefined) updateData.episodes = data.episodes && data.episodes.length > 0 ? data.episodes : null;
+  if (data.episodeDetails !== undefined) {
+    updateData.episodes = data.episodeDetails && data.episodeDetails.length > 0 ? data.episodeDetails.map(ed => ed.episodeNo) : null;
+    updateData.episodeDetails = data.episodeDetails && data.episodeDetails.length > 0 ? data.episodeDetails : null;
+  }
   if (data.minutesCompleted !== undefined)
     updateData.minutesCompleted = data.minutesCompleted;
   if (data.secondsCompleted !== undefined)

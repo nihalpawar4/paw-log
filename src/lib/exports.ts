@@ -110,12 +110,15 @@ function getActiveColumns(entries: Entry[]): ExportColumn[] {
       key: "episodeNo",
       header: "Episode No.",
       getValue: (e) => {
+        if (e.episodeDetails && e.episodeDetails.length > 0) {
+          return e.episodeDetails.map(ed => `Ep ${ed.episodeNo}${ed.correction ? `: ${ed.correction}` : ""}`).join("; ");
+        }
         if (e.episodes && e.episodes.length > 0) return e.episodes.join(", ");
         if (e.episodeNo) return e.episodeNo.toString();
         return "";
       },
-      colWidth: 16,
-      pdfWidth: 28,
+      colWidth: 30,
+      pdfWidth: 45,
     },
     {
       key: "duration",

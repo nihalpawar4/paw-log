@@ -289,8 +289,10 @@ export default function HistoryPage() {
                         <td className="py-3.5 px-3 text-sm text-muted-foreground">
                           {entry.show || "-"}
                         </td>
-                        <td className="py-3.5 px-3 text-sm text-muted-foreground whitespace-nowrap">
-                          {entry.episodes && entry.episodes.length > 0
+                        <td className="py-3.5 px-3 text-sm text-muted-foreground">
+                          {entry.episodeDetails && entry.episodeDetails.length > 0
+                            ? entry.episodeDetails.map(ed => `Ep ${ed.episodeNo}${ed.correction ? ` (${ed.correction})` : ""}`).join(", ")
+                            : entry.episodes && entry.episodes.length > 0
                             ? entry.episodes.join(", ")
                             : entry.episodeNo || "-"}
                         </td>
