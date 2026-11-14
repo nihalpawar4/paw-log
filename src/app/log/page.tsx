@@ -274,7 +274,7 @@ function EpisodeWithCorrections({
           {open && suggestions.length > 0 && (
             <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }} className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-card border border-border rounded-lg shadow-lg">
               {suggestions.map((ep) => (
-                <button key={ep} type="button" onClick={() => { addEpisode(ep); inputRef.current?.focus(); }} className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent text-muted-foreground">
+                <button key={ep} type="button" onClick={() => { addEpisode(ep); setOpen(false); }} className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent text-muted-foreground">
                   <span className="flex items-center gap-2"><Plus className="h-3 w-3" />Episode {ep}</span>
                 </button>
               ))}

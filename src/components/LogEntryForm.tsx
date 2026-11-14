@@ -332,7 +332,7 @@ function EpisodeWithCorrections({
                   type="button"
                   onClick={() => {
                     addEpisode(ep);
-                    inputRef.current?.focus();
+                    setOpen(false);
                   }}
                   className="w-full text-left px-3 py-2 text-sm transition-colors duration-150 hover:bg-accent text-muted-foreground"
                 >
