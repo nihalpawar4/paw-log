@@ -165,8 +165,8 @@ function BrandCombobox({
 /** Helper to get episode details from Entry (supports all legacy formats) */
 export function getEntryEpisodeDetails(entry: Entry): EpisodeDetail[] {
   if (entry.episodeDetails && entry.episodeDetails.length > 0) return entry.episodeDetails;
-  if (entry.episodes && entry.episodes.length > 0) return entry.episodes.map(ep => ({ episodeNo: ep, correction: "" }));
-  if (entry.episodeNo) return [{ episodeNo: entry.episodeNo, correction: "" }];
+  if (entry.episodes && entry.episodes.length > 0) return entry.episodes.map(ep => ({ episodeNo: ep, durationMinutes: 0, durationSeconds: 0 }));
+  if (entry.episodeNo) return [{ episodeNo: entry.episodeNo, durationMinutes: 0, durationSeconds: 0 }];
   return [];
 }
 
@@ -175,8 +175,13 @@ export function getEntryEpisodes(entry: Entry): number[] {
   return getEntryEpisodeDetails(entry).map(ed => ed.episodeNo);
 }
 
-/** Multi-Episode input with per-episode correction fields */
-function EpisodeWithCorrections({
+/** Compute total seconds from episode details */
+function computeEpisodeTotalSeconds(details: EpisodeDetail[]): number {
+  return details.reduce((sum, ed) => sum + (ed.durationMinutes || 0) * 60 + (ed.durationSeconds || 0), 0);
+}
+
+/** Multi-Episode input with per-episode duration fields */
+function EpisodeWithDuration({
   episodeDetails,
   onChange,
 }: {
@@ -204,7 +209,7 @@ function EpisodeWithCorrections({
 
   const addEpisode = (ep: number) => {
     if (ep >= 1 && ep <= 2000 && !episodes.includes(ep)) {
-      const newDetails = [...episodeDetails, { episodeNo: ep, correction: "" }]
+      const newDetails = [...episodeDetails, { episodeNo: ep, durationMinutes: 0, durationSeconds: 0 }]
         .sort((a, b) => a.episodeNo - b.episodeNo);
       onChange(newDetails);
     }
@@ -215,10 +220,13 @@ function EpisodeWithCorrections({
     onChange(episodeDetails.filter((ed) => ed.episodeNo !== ep));
   };
 
-  const updateCorrection = (ep: number, correction: string) => {
+  const updateDuration = (ep: number, field: "durationMinutes" | "durationSeconds", value: string) => {
+    const num = value === "" ? 0 : parseInt(value);
+    if (isNaN(num) || num < 0) return;
+    if (field === "durationSeconds" && num > 59) return;
     onChange(
       episodeDetails.map((ed) =>
-        ed.episodeNo === ep ? { ...ed, correction } : ed
+        ed.episodeNo === ep ? { ...ed, [field]: num } : ed
       )
     );
   };
@@ -251,6 +259,9 @@ function EpisodeWithCorrections({
   };
 
   const suggestions = getSuggestions();
+  const epTotalSeconds = computeEpisodeTotalSeconds(episodeDetails);
+  const epTotalMin = Math.floor(epTotalSeconds / 60);
+  const epTotalSec = epTotalSeconds % 60;
 
   return (
     <div className="space-y-3">
@@ -347,7 +358,7 @@ function EpisodeWithCorrections({
         </AnimatePresence>
       </div>
 
-      {/* Per-episode correction inputs */}
+      {/* Per-episode duration inputs */}
       <AnimatePresence>
         {episodeDetails.map((ed) => (
           <motion.div
@@ -358,20 +369,62 @@ function EpisodeWithCorrections({
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <div className="flex gap-2 items-start pl-1">
-              <span className="shrink-0 mt-2.5 text-[10px] uppercase tracking-widest text-muted-foreground font-medium bg-foreground/[0.06] border border-border px-2 py-1 rounded-md">
+            <div className="flex gap-2 items-center pl-1">
+              <span className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground font-medium bg-foreground/[0.06] border border-border px-2 py-1 rounded-md">
                 Ep {ed.episodeNo}
               </span>
-              <Input
-                placeholder={`Correction for Ep ${ed.episodeNo}...`}
-                value={ed.correction}
-                onChange={(e) => updateCorrection(ed.episodeNo, e.target.value)}
-                className="bg-secondary border-border text-foreground h-9 text-sm flex-1"
-              />
+              <div className="flex items-center gap-1 flex-1">
+                <div className="relative w-16">
+                  <Input
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={ed.durationMinutes || ""}
+                    onChange={(e) => updateDuration(ed.episodeNo, "durationMinutes", e.target.value)}
+                    className="bg-secondary border-border text-foreground h-8 text-sm text-center pr-7"
+                  />
+                  <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground">m</span>
+                </div>
+                <span className="text-muted-foreground text-xs">:</span>
+                <div className="relative w-16">
+                  <Input
+                    type="number"
+                    min="0"
+                    max="59"
+                    placeholder="00"
+                    value={ed.durationSeconds || ""}
+                    onChange={(e) => updateDuration(ed.episodeNo, "durationSeconds", e.target.value)}
+                    className="bg-secondary border-border text-foreground h-8 text-sm text-center pr-7"
+                  />
+                  <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground">s</span>
+                </div>
+              </div>
             </div>
           </motion.div>
         ))}
       </AnimatePresence>
+
+      {/* Total duration from episodes */}
+      {episodeDetails.length > 0 && epTotalSeconds > 0 && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-foreground/[0.04] border border-border"
+        >
+          <Timer className="h-3.5 w-3.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
+            Total:{" "}
+            <span className="text-foreground font-medium">
+              {epTotalMin}m {epTotalSec.toString().padStart(2, "0")}s
+            </span>
+            {epTotalSeconds >= 3600 && (
+              <span className="ml-1 text-muted-foreground/70">
+                ({(epTotalSeconds / 3600).toFixed(1)} hrs)
+              </span>
+            )}
+          </span>
+        </motion.div>
+      )}
     </div>
   );
 }
@@ -405,6 +458,7 @@ function LogEntryFormInner({
       : ""
   );
   const [corrections, setCorrections] = useState(() => editEntry?.corrections || editEntry?.notes || "");
+  const [description, setDescription] = useState(() => editEntry?.description || "");
   const [creations, setCreations] = useState(() => editEntry?.creations || "");
   const [extraCorrections, setExtraCorrections] = useState(() => editEntry?.extraCorrections || "");
   const [mentionedUsers, setMentionedUsers] = useState<MentionedUser[]>(
@@ -413,8 +467,11 @@ function LogEntryFormInner({
   const [saving, setSaving] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
 
-  // Computed total duration
-  const totalSeconds = (parseInt(minutes) || 0) * 60 + (parseInt(seconds) || 0);
+  // Computed total duration — from episodes if present, else manual
+  const episodeTotalSecs = computeEpisodeTotalSeconds(episodeDetails);
+  const totalSeconds = episodeDetails.length > 0 && episodeTotalSecs > 0
+    ? episodeTotalSecs
+    : (parseInt(minutes) || 0) * 60 + (parseInt(seconds) || 0);
   const totalMinutesDisplay = Math.floor(totalSeconds / 60);
   const totalSecondsDisplay = totalSeconds % 60;
 
@@ -445,6 +502,7 @@ function LogEntryFormInner({
     setMinutes("");
     setSeconds("");
     setCorrections("");
+    setDescription("");
     setCreations("");
     setExtraCorrections("");
     setMentionedUsers([]);
@@ -458,9 +516,10 @@ function LogEntryFormInner({
         brand: brand.trim(),
         show: show.trim(),
         episodeDetails: episodeDetails.length > 0 ? episodeDetails : undefined,
-        minutesCompleted: parseInt(minutes) || 0,
-        secondsCompleted: parseInt(seconds) || 0,
+        minutesCompleted: Math.floor(totalSeconds / 60),
+        secondsCompleted: totalSeconds % 60,
         corrections: corrections.trim(),
+        description: description.trim(),
         creations: creations.trim(),
         extraCorrections: extraCorrections.trim(),
         ...(teamId ? { teamId, teamName } : {}),
@@ -474,7 +533,7 @@ function LogEntryFormInner({
     } finally {
       setSaving(false);
     }
-  }, [date, brand, show, episodeDetails, minutes, seconds, corrections, creations, extraCorrections, mentionedUsers, onSave, onClose, editEntry, resetForm, teamId, teamName]);
+  }, [date, brand, show, episodeDetails, minutes, seconds, corrections, description, creations, extraCorrections, mentionedUsers, onSave, onClose, editEntry, resetForm, teamId, teamName, totalSeconds]);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -604,18 +663,19 @@ function LogEntryFormInner({
               />
             </div>
 
-            {/* Episode No. with per-episode corrections */}
+            {/* Episode No. with per-episode duration */}
             <div className="space-y-2">
               <label className="text-xs uppercase tracking-widest text-muted-foreground">
-                Episode No. & Corrections
+                Episode No. & Duration
               </label>
-              <EpisodeWithCorrections
+              <EpisodeWithDuration
                 episodeDetails={episodeDetails}
                 onChange={setEpisodeDetails}
               />
             </div>
 
-            {/* Duration */}
+            {/* Duration — only when no episodes or episodes have zero duration */}
+            {(episodeDetails.length === 0 || computeEpisodeTotalSeconds(episodeDetails) === 0) && (
             <div className="space-y-2">
               <label className="text-xs uppercase tracking-widest text-muted-foreground">
                 Duration
@@ -682,8 +742,9 @@ function LogEntryFormInner({
                 </motion.div>
               )}
             </div>
+            )}
 
-            {/* General Corrections */}
+            {/* Corrections */}
             <div className="space-y-2">
               <label className="text-xs uppercase tracking-widest text-muted-foreground">
                 Corrections
@@ -692,6 +753,19 @@ function LogEntryFormInner({
                 placeholder="General corrections (if any)"
                 value={corrections}
                 onChange={(e) => setCorrections(e.target.value)}
+                className="bg-secondary border-border text-foreground min-h-[70px] resize-none"
+              />
+            </div>
+
+            {/* Description */}
+            <div className="space-y-2">
+              <label className="text-xs uppercase tracking-widest text-muted-foreground">
+                Description
+              </label>
+              <Textarea
+                placeholder="Describe your work..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
                 className="bg-secondary border-border text-foreground min-h-[70px] resize-none"
               />
             </div>

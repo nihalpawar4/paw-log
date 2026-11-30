@@ -40,6 +40,7 @@ export async function createEntry(
     totalSeconds,
     corrections: data.corrections || "",
     creations: data.creations || "",
+    description: data.description || "",
     extraCorrections: data.extraCorrections || "",
     createdAt: now,
     updatedAt: now,
@@ -90,6 +91,7 @@ export async function updateEntry(
     updateData.totalSeconds = mins * 60 + secs;
   }
   if (data.corrections !== undefined) updateData.corrections = data.corrections;
+  if (data.description !== undefined) updateData.description = data.description;
   if (data.creations !== undefined) updateData.creations = data.creations;
   if (data.extraCorrections !== undefined) updateData.extraCorrections = data.extraCorrections;
 

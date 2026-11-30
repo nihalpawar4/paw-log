@@ -111,14 +111,18 @@ function getActiveColumns(entries: Entry[]): ExportColumn[] {
       header: "Episode No.",
       getValue: (e) => {
         if (e.episodeDetails && e.episodeDetails.length > 0) {
-          return e.episodeDetails.map(ed => `Ep ${ed.episodeNo}${ed.correction ? `: ${ed.correction}` : ""}`).join("; ");
+          return e.episodeDetails.map(ed => {
+            const hasDur = (ed.durationMinutes || 0) > 0 || (ed.durationSeconds || 0) > 0;
+            const durStr = hasDur ? ` (${ed.durationMinutes || 0}m ${ed.durationSeconds || 0}s)` : "";
+            return `Ep ${ed.episodeNo}${durStr}`;
+          }).join("; ");
         }
         if (e.episodes && e.episodes.length > 0) return e.episodes.join(", ");
         if (e.episodeNo) return e.episodeNo.toString();
         return "";
       },
-      colWidth: 30,
-      pdfWidth: 45,
+      colWidth: 35,
+      pdfWidth: 50,
     },
     {
       key: "duration",
@@ -130,7 +134,13 @@ function getActiveColumns(entries: Entry[]): ExportColumn[] {
     {
       key: "corrections",
       header: "Corrections",
-      getValue: (e) => e.corrections || e.description || e.notes || "",
+      getValue: (e) => e.corrections || e.notes || "",
+      colWidth: 40,
+    },
+    {
+      key: "description",
+      header: "Description",
+      getValue: (e) => e.description || "",
       colWidth: 40,
     },
     {

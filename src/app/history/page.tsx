@@ -255,7 +255,7 @@ export default function HistoryPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-border">
-                    {["Date", "Time", "Brand", "Show", "Episodes", "Duration", "Corrections", "Creations", ""].map(
+                    {["Date", "Time", "Brand", "Show", "Episodes", "Duration", "Corrections", "Description", "Creations", "Extra Corrections", ""].map(
                       (h) => (
                         <th
                           key={h}
@@ -291,7 +291,11 @@ export default function HistoryPage() {
                         </td>
                         <td className="py-3.5 px-3 text-sm text-muted-foreground">
                           {entry.episodeDetails && entry.episodeDetails.length > 0
-                            ? entry.episodeDetails.map(ed => `Ep ${ed.episodeNo}${ed.correction ? ` (${ed.correction})` : ""}`).join(", ")
+                            ? entry.episodeDetails.map(ed => {
+                                const hasDur = (ed.durationMinutes || 0) > 0 || (ed.durationSeconds || 0) > 0;
+                                const durStr = hasDur ? ` (${ed.durationMinutes || 0}m ${ed.durationSeconds || 0}s)` : "";
+                                return `Ep ${ed.episodeNo}${durStr}`;
+                              }).join(", ")
                             : entry.episodes && entry.episodes.length > 0
                             ? entry.episodes.join(", ")
                             : entry.episodeNo || "-"}
@@ -300,10 +304,16 @@ export default function HistoryPage() {
                           {formatTime(entry.totalSeconds)}
                         </td>
                         <td className="py-3.5 px-3 text-sm text-muted-foreground/70 italic max-w-[200px] truncate">
-                          {entry.corrections || entry.description || entry.notes || "-"}
+                          {entry.corrections || entry.notes || "-"}
+                        </td>
+                        <td className="py-3.5 px-3 text-sm text-muted-foreground/70 italic max-w-[150px] truncate">
+                          {entry.description || "-"}
                         </td>
                         <td className="py-3.5 px-3 text-sm text-muted-foreground/70 italic max-w-[150px] truncate">
                           {entry.creations || "-"}
+                        </td>
+                        <td className="py-3.5 px-3 text-sm text-muted-foreground/70 italic max-w-[150px] truncate">
+                          {entry.extraCorrections || "-"}
                         </td>
                         <td className="py-3.5 px-3">
                           <div className="flex gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">

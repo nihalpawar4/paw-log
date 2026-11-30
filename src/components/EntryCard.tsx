@@ -138,27 +138,26 @@ export default function EntryCard({
             <div className="mb-2 space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <Hash className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                <div className="flex items-center gap-1 flex-wrap">
-                  {entry.episodeDetails.map((ed) => (
-                    <span
-                      key={ed.episodeNo}
-                      className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-foreground/[0.06] border border-border text-xs text-muted-foreground"
-                    >
-                      Ep {ed.episodeNo}
-                    </span>
-                  ))}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {entry.episodeDetails.map((ed) => {
+                    const hasDuration = (ed.durationMinutes || 0) > 0 || (ed.durationSeconds || 0) > 0;
+                    const durLabel = hasDuration
+                      ? `${ed.durationMinutes || 0}m ${ed.durationSeconds || 0}s`
+                      : null;
+                    return (
+                      <span
+                        key={ed.episodeNo}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-foreground/[0.06] border border-border text-xs text-muted-foreground"
+                      >
+                        Ep {ed.episodeNo}
+                        {durLabel && (
+                          <span className="text-foreground/50 font-light">— {durLabel}</span>
+                        )}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
-              {entry.episodeDetails.some(ed => ed.correction) && (
-                <div className="pl-5 space-y-0.5">
-                  {entry.episodeDetails.filter(ed => ed.correction).map((ed) => (
-                    <p key={ed.episodeNo} className="text-[11px] text-muted-foreground/70">
-                      <span className="text-muted-foreground font-medium">Ep {ed.episodeNo}:</span>{" "}
-                      {ed.correction}
-                    </p>
-                  ))}
-                </div>
-              )}
             </div>
           );
         }
@@ -215,7 +214,7 @@ export default function EntryCard({
         </div>
       )}
 
-      {/* Legacy Description (old entries) */}
+      {/* Description */}
       {entry.description && (
         <p className="text-sm text-muted-foreground italic leading-relaxed mb-2">
           &ldquo;{entry.description}&rdquo;

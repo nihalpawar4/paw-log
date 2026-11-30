@@ -7,10 +7,12 @@ export interface MentionedUser {
   photoURL?: string;
 }
 
-/** Per-episode correction detail */
+/** Per-episode detail with its own duration */
 export interface EpisodeDetail {
   episodeNo: number;
-  correction: string;
+  durationMinutes: number;
+  durationSeconds: number;
+  correction?: string; // Legacy — kept for backward compat with old entries
 }
 
 /** Firestore entry document shape */
@@ -24,11 +26,12 @@ export interface Entry {
   show?: string;
   episodeNo?: number; // Legacy single episode (old entries)
   episodes?: number[]; // Legacy multi-episode (old entries without per-ep corrections)
-  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode corrections
+  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode durations
   minutesCompleted: number;
   secondsCompleted: number;
-  totalSeconds: number; // auto-calculated: minutes * 60 + seconds
+  totalSeconds: number; // auto-calculated: sum of episode durations or manual
   corrections?: string;
+  description?: string; // Description of work done
   creations?: string; // Creations work done
   extraCorrections?: string; // Extra corrections if any
   // Team entry fields
@@ -37,7 +40,6 @@ export interface Entry {
   mentionedUsers?: MentionedUser[]; // tagged teammates
   // Legacy fields (old entries still have these in Firestore)
   topic?: string;
-  description?: string;
   timeGiven?: string;
   notes?: string;
   createdAt: Timestamp;
@@ -49,10 +51,11 @@ export interface EntryFormData {
   date: Date;
   brand: string;
   show: string;
-  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode corrections
+  episodeDetails?: EpisodeDetail[]; // Episodes with per-episode durations
   minutesCompleted: number;
   secondsCompleted: number;
   corrections: string;
+  description: string; // Description of work done
   creations: string; // Creations work done
   extraCorrections: string; // Extra corrections if any
   teamId?: string;
